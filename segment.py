@@ -25,11 +25,24 @@ def analyze(data):
     limit = min(8, len(np.unique(x, axis=0)) - 1)
     if limit < 2:
         raise ValueError("Provide at least three distinct customer profiles.")
+    # Use one reproducible evaluation subset for every candidate k.
+    sample_ids = np.random.RandomState(42).permutation(len(x))[:2000]
     trials = []
     with threadpool_limits(limits=1):
         for k in range(2, limit + 1):
             model = KMeans(n_clusters=k, n_init=20, random_state=42).fit(x)
-            score = silhouette_score(x, model.labels_, sample_size=min(len(x), 2000), random_state=42)
+            if len(x) <= 2000:
+                score = silhouette_score(x, model.labels_)
+            else:
+                labels = model.labels_[sample_ids]
+                if len(np.unique(labels)) != k:
+                    # Rare clusters need representation in the evaluation subset.
+                    keep = np.unique(model.labels_, return_index=True)[1]
+                    extra = sample_ids[~np.isin(sample_ids, keep)][:2000-k]
+                    ids = np.concatenate([keep, extra])
+                else:
+                    ids = sample_ids
+                score = silhouette_score(x[ids], model.labels_[ids])
             trials.append((k, model.inertia_, score, model))
     best = max(trials, key=lambda row: row[2])[3]
     return best.labels_, scaler.inverse_transform(best.cluster_centers_), np.array([t[:3] for t in trials])
@@ -76,5 +89,7 @@ if __name__ == "__main__":
     parser.add_argument("--csv", type=Path, help="Header followed by income,score rows")
     parser.add_argument("--out", type=Path, default=Path("output"))
     args = parser.parse_args()
+    if args.csv and args.csv.stat().st_size > 2_000_000:
+        parser.error("Input CSV exceeds 2 MB")
     data = np.loadtxt(args.csv, skiprows=1, delimiter=",", ndmin=2) if args.csv else sample()
     report(data, args.out)

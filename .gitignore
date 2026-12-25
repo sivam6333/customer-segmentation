@@ -10,3 +10,15 @@ dist/
 *.csv
 *.log
 output/
+*.pem
+*.key
+*.pfx
+*.sqlite*
+*.dump
+*.bak
+*.zip
+backups/
+dataset/
+data/
+.envrc
+.npmrc

@@ -4,6 +4,12 @@ Compare candidate cluster counts on annual income and spending score. The includ
 
 ![Synthetic customer clusters, inertia and silhouette scores](example.svg)
 
+## Reading the result
+
+Each point represents one synthetic customer. K-means assigns each customer to the nearest center in standardized feature space. The chart converts the centers back to the original units. Because inertia generally falls as k grows, the comparison uses silhouette scores to choose between candidate values.
+
+The sample generator creates four groups. Recovering four clusters is a sanity check, not evidence that four groups will fit another dataset.
+
 ## Reproduce
 
 Use a fresh Python environment. Run the following from the repository root.
@@ -22,6 +28,6 @@ Run `python segment.py --csv customers.csv --out output`. Include a header and e
     54,77
     30,48
 
-Use 10–10,000 complete rows, nonnegative income and scores from 0 through 100. Do not include customer identifiers.
+Use a file up to 2 MB with 10–10,000 complete rows, nonnegative income and scores from 0 through 100. Do not include customer identifiers.
 
-StandardScaler gives the two features comparable weight. K-means uses 20 initializations and a fixed seed. The script evaluates k=2 through 8 where supported by the data. Silhouette scoring uses a maximum of 2,000 sampled rows. Compare the inertia curve with the silhouette result and validate the business meaning of any proposed segmentation. Cluster IDs have no natural ordering.
+StandardScaler gives the two features comparable weight. K-means uses 20 initializations and a fixed seed. The script evaluates k=2 through 8 where supported by the data. Silhouette scoring uses at most 2,000 rows. Larger datasets use a seeded subset with a fallback for underrepresented clusters. Keep input files and output folders private. The chart can reveal individual values. Compare the inertia curve with the silhouette result and validate the business meaning of any proposed segmentation. Cluster IDs have no natural ordering.
